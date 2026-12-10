@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#102a43">
+    <title>Sarbor University</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="/">
+          <span class="brand-mark">SU</span>
+          <span><strong>Sarbor University</strong><small>Talaba portali</small></span>
+        </a>
+        <button id="logout" class="button button-quiet hidden" type="button">Chiqish</button>
+      </header>
+
+      <section id="login-view" class="login-layout">
+        <div class="welcome">
+          <p class="eyebrow">BILIM • IMKONIYAT • KELAJAK</p>
+          <h1>Universitet hayotingiz<br>bir joyda.</h1>
+          <p class="muted">Dars jadvali, davomat, baholar va kontrakt ma’lumotlarini kuzating.</p>
+        </div>
+        <form id="login-form" class="card login-card">
+          <h2>Hisobga kirish</h2>
+          <label for="role">Foydalanuvchi turi</label>
+          <select id="role" name="role">
+            <option value="student">Talaba</option>
+            <option value="admin">Administrator</option>
+          </select>
+          <label for="username">Login</label>
+          <input id="username" name="username" autocomplete="username" required>
+          <label for="password">Parol</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button class="button button-primary full-width" type="submit">Kirish</button>
+          <p id="login-error" class="message" role="status"></p>
+        </form>
+      </section>
+
+      <section id="dashboard" class="hidden">
+        <div class="dashboard-heading">
+          <div><p class="eyebrow">SARBOR UNIVERSITY</p><h1 id="greeting">Shaxsiy kabinet</h1></div>
+          <span id="role-badge" class="badge"></span>
+        </div>
+        <nav id="tabs" class="tabs" aria-label="Ma’lumot bo‘limlari"></nav>
+        <section id="admin-panel" class="card admin-panel hidden">
+          <h2 id="form-title">Yangi ma’lumot</h2>
+          <form id="record-form" class="record-form"></form>
+        </section>
+        <section class="card records-card">
+          <div class="section-heading"><h2 id="section-title">Ma’lumotlar</h2><button id="refresh" class="button button-quiet" type="button">Yangilash</button></div>
+          <div id="records" class="records"></div>
+        </section>
+      </section>
+      <footer>© 2026 Sarbor University <span>•</span> Demo versiya</footer>
+    </main>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
