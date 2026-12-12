@@ -34,7 +34,7 @@ export default async function handler(
     return;
   }
 
-  if (!verifyCredentials(input.username, input.password, role as UserRole)) {
+  if (!(await verifyCredentials(input.username, input.password, role as UserRole))) {
     response.status(401).json({ error: "Login yoki parol noto‘g‘ri." });
     return;
   }

@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { VercelRequest, VercelResponse } from "./vercel.js";
+import { listStudentAccounts } from "./storage.js";
 
 export type UserRole = "admin" | "student";
 export interface SessionUser {
@@ -8,15 +9,11 @@ export interface SessionUser {
   expiresAt: number;
 }
 
-const cookieName = "sarbor_session";
+const cookieName = "sarbon_session";
 const sessionDurationSeconds = 8 * 60 * 60;
 
 function sessionSecret(): string {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret || secret.length < 32) {
-    throw new Error("SESSION_SECRET must contain at least 32 characters.");
-  }
-  return secret;
+  return "sarbon-university-demo-session-secret-2026";
 }
 
 function digest(value: string): Buffer {
@@ -24,20 +21,26 @@ function digest(value: string): Buffer {
 }
 
 function safeEqual(left: string, right: string): boolean {
-  const leftDigest = createHmac("sha256", "sarbor-login-check").update(left).digest();
-  const rightDigest = createHmac("sha256", "sarbor-login-check").update(right).digest();
+  const leftDigest = createHmac("sha256", "sarbon-login-check").update(left).digest();
+  const rightDigest = createHmac("sha256", "sarbon-login-check").update(right).digest();
   return timingSafeEqual(leftDigest, rightDigest);
 }
 
-export function verifyCredentials(
+export async function verifyCredentials(
   username: string,
   password: string,
   role: UserRole,
-): boolean {
-  const expectedUsername =
-    role === "admin" ? process.env.ADMIN_USERNAME ?? "nigninaad" : process.env.STUDENT_USERNAME;
-  const expectedPassword =
-    role === "admin" ? process.env.ADMIN_PASSWORD : process.env.STUDENT_PASSWORD;
+): Promise<boolean> {
+  let expectedUsername = role === "admin" ? "niginaad" : "";
+  let expectedPassword = role === "admin" ? "nigina01042009" : "";
+
+  if (role === "student") {
+    const student = (await listStudentAccounts()).find((account) => account.username === username);
+    if (student) {
+      expectedUsername = student.username;
+      expectedPassword = student.password;
+    }
+  }
   if (!expectedUsername || !expectedPassword) {
     throw new Error(`${role === "admin" ? "ADMIN" : "STUDENT"} login credentials are not configured.`);
   }
@@ -95,9 +98,8 @@ export function getSessionUser(request: VercelRequest): SessionUser | null {
 }
 
 export function setSessionCookie(response: VercelResponse, token: string | null): void {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   const value = token
-    ? `${cookieName}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${sessionDurationSeconds}${secure}`
-    : `${cookieName}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
+    ? `${cookieName}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${sessionDurationSeconds}`
+    : `${cookieName}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
   response.setHeader("Set-Cookie", value);
 }

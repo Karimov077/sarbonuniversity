@@ -55,6 +55,12 @@ footer span { padding: 0 5px; }
 .record-delete { justify-self: end; align-self: center; border: 0; color: #a64b4b; background: transparent; cursor: pointer; }
 .empty { padding: 26px 8px; color: #7d8b99; text-align: center; }
 .loading { color: #7d8b99; }
+.student-admin { margin-top: 24px; padding-top: 20px; border-top: 1px solid #edf1f4; }
+.student-admin h3 { margin: 0; font-size: 16px; }
+.student-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #edf1f4; }
+.student-row:first-child { border-top: 0; }
+.student-row strong { display: block; font-size: 13px; }
+.student-row small { color: #8290a0; }
 @media (max-width: 740px) {
   .shell { padding: 0 18px; }
   .login-layout { grid-template-columns: 1fr; gap: 28px; padding-top: 48px; }

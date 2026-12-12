@@ -105,6 +105,31 @@ async function selectSection(section) {
   } catch (error) {
     recordsView.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
   }
+
+  async function loadStudents() {
+    const list = document.querySelector("#student-list");
+    try {
+      const { students } = await request("/api/auth/users");
+      document.querySelector("#student-count").textContent = String(students.length);
+      list.innerHTML = students.length
+        ? students.map((student) => `
+          <div class="student-row">
+            <div><strong>${escapeHtml(student.username)}</strong><small>${escapeHtml(student.telegramId || "Telegram bog‘lanmagan")}</small></div>
+            <button class="record-delete" type="button" data-student="${escapeHtml(student.username)}">O‘chirish</button>
+          </div>
+        `).join("")
+        : '<div class="empty">Talaba akkaunti yo‘q.</div>';
+      list.querySelectorAll("[data-student]").forEach((button) => {
+        button.addEventListener("click", async () => {
+          if (!window.confirm(`${button.dataset.student} akkauntini o‘chirmoqchimisiz?`)) return;
+          await request(`/api/auth/users?username=${encodeURIComponent(button.dataset.student)}`, { method: "DELETE" });
+          await loadStudents();
+        });
+      });
+    } catch (error) {
+      list.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+    }
+  }
 }
 
 function showDashboard(user) {
@@ -116,7 +141,10 @@ function showDashboard(user) {
   document.querySelector("#role-badge").textContent = user.role === "admin" ? "Administrator" : "Talaba";
   adminPanel.classList.toggle("hidden", user.role !== "admin");
   renderTabs();
-  if (user.role === "admin") renderForm();
+  if (user.role === "admin") {
+    renderForm();
+    loadStudents();
+  }
   selectSection(currentSection);
 }
 
@@ -149,6 +177,22 @@ recordForm.addEventListener("submit", async (event) => {
     await request(`/api/data/${currentSection}`, { method: "POST", body: JSON.stringify(fields) });
     recordForm.reset();
     await loadRecords();
+  } catch (error) {
+    window.alert(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.querySelector("#student-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector("button");
+  const fields = Object.fromEntries(new FormData(event.currentTarget).entries());
+  button.disabled = true;
+  try {
+    await request("/api/auth/users", { method: "POST", body: JSON.stringify(fields) });
+    event.currentTarget.reset();
+    await loadStudents();
   } catch (error) {
     window.alert(error.message);
   } finally {

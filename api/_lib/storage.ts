@@ -1,67 +1,32 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { Redis } from "@upstash/redis";
 
 export const collections = ["schedules", "attendance", "grades", "payments"] as const;
 export type Collection = (typeof collections)[number];
 export type UniversityRecord = Record<string, string> & { id: string };
 
+export interface StudentAccount {
+  username: string;
+  password: string;
+  telegramId?: string;
+  createdAt: string;
+}
+
 interface JsonDatabase {
   sequence: number;
   records: Record<Collection, UniversityRecord[]>;
+  students?: StudentAccount[];
 }
-
-type StorageDriver = "json" | "redis";
 
 const jsonFile = join(process.cwd(), "data", "university.json");
 let jsonOperationQueue: Promise<void> = Promise.resolve();
-
-function isVercelDeployment(): boolean {
-  return process.env.VERCEL === "1" && process.env.VERCEL_ENV !== "development";
-}
-
-function getStorageDriver(): StorageDriver {
-  const requested = process.env.STORAGE_DRIVER;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-
-  if (requested && requested !== "json" && requested !== "redis") {
-    throw new Error("STORAGE_DRIVER must be either 'json' or 'redis'.");
-  }
-  if (requested === "json") {
-    if (isVercelDeployment()) {
-      throw new Error("JSON storage is temporary on Vercel. Configure persistent Redis storage.");
-    }
-    return "json";
-  }
-  if (requested === "redis" || url || token) {
-    if (!url || !token) {
-      throw new Error("Both UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are required.");
-    }
-    return "redis";
-  }
-  if (isVercelDeployment()) {
-    throw new Error(
-      "No persistent storage configured. Add Upstash Redis credentials in Vercel environment variables.",
-    );
-  }
-  return "json";
-}
-
-function getRedis(): Redis {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) {
-    throw new Error("UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be configured.");
-  }
-  return new Redis({ url, token });
-}
 
 function emptyDatabase(): JsonDatabase {
   return {
     sequence: 0,
     records: { schedules: [], attendance: [], grades: [], payments: [] },
+    students: [],
   };
 }
 
@@ -101,74 +66,81 @@ async function withJsonLock<T>(operation: () => Promise<T>): Promise<T> {
   return result;
 }
 
-function recordKey(collection: Collection, id: string): string {
-  return `sarbor:${collection}:${id}`;
-}
-
 export async function listRecords(collection: Collection): Promise<UniversityRecord[]> {
-  if (getStorageDriver() === "json") {
-    return withJsonLock(async () => {
-      const database = await readJsonDatabase();
-      return [...database.records[collection]].sort((left, right) =>
-        (right.createdAt ?? "").localeCompare(left.createdAt ?? ""),
-      );
-    });
-  }
-
-  const redis = getRedis();
-  const ids = await redis.smembers(`sarbor:${collection}:ids`);
-  const records = await Promise.all(
-    ids.map((id) => redis.get<UniversityRecord>(recordKey(collection, String(id)))),
-  );
-  return records
-    .filter((record): record is UniversityRecord => record !== null)
-    .sort((left, right) => (right.createdAt ?? "").localeCompare(left.createdAt ?? ""));
+  return withJsonLock(async () => {
+    const database = await readJsonDatabase();
+    return [...database.records[collection]].sort((left, right) =>
+      (right.createdAt ?? "").localeCompare(left.createdAt ?? ""),
+    );
+  });
 }
 
 export async function createRecord(
   collection: Collection,
   fields: Record<string, string>,
 ): Promise<UniversityRecord> {
-  if (getStorageDriver() === "json") {
-    return withJsonLock(async () => {
-      const database = await readJsonDatabase();
-      const id = String(++database.sequence);
-      const record: UniversityRecord = {
-        ...fields,
-        id,
-        createdAt: new Date().toISOString(),
-      };
-      database.records[collection].push(record);
-      await writeJsonDatabase(database);
-      return record;
-    });
-  }
-
-  const redis = getRedis();
-  const id = String(await redis.incr("sarbor:sequence"));
-  const record: UniversityRecord = {
-    ...fields,
-    id,
-    createdAt: new Date().toISOString(),
-  };
-  await redis.set(recordKey(collection, id), record);
-  await redis.sadd(`sarbor:${collection}:ids`, id);
-  return record;
+  return withJsonLock(async () => {
+    const database = await readJsonDatabase();
+    const id = String(++database.sequence);
+    const record: UniversityRecord = {
+      ...fields,
+      id,
+      createdAt: new Date().toISOString(),
+    };
+    database.records[collection].push(record);
+    await writeJsonDatabase(database);
+    return record;
+  });
 }
 
 export async function deleteRecord(collection: Collection, id: string): Promise<void> {
-  if (getStorageDriver() === "json") {
-    await withJsonLock(async () => {
-      const database = await readJsonDatabase();
-      database.records[collection] = database.records[collection].filter(
-        (record) => record.id !== id,
-      );
-      await writeJsonDatabase(database);
-    });
-    return;
-  }
+  await withJsonLock(async () => {
+    const database = await readJsonDatabase();
+    database.records[collection] = database.records[collection].filter(
+      (record) => record.id !== id,
+    );
+    await writeJsonDatabase(database);
+  });
+}
 
-  const redis = getRedis();
-  await redis.del(recordKey(collection, id));
-  await redis.srem(`sarbor:${collection}:ids`, id);
+export async function listStudentAccounts(): Promise<StudentAccount[]> {
+  return withJsonLock(async () => {
+    const database = await readJsonDatabase();
+    return [...(database.students ?? [])].sort((left, right) =>
+      right.createdAt.localeCompare(left.createdAt),
+    );
+  });
+}
+
+export async function createStudentAccount(
+  account: Omit<StudentAccount, "createdAt">,
+): Promise<StudentAccount> {
+  const created: StudentAccount = {
+    ...account,
+    username: account.username.trim(),
+    password: account.password,
+    createdAt: new Date().toISOString(),
+  };
+
+  return withJsonLock(async () => {
+    const database = await readJsonDatabase();
+    const students = database.students ?? [];
+    if (students.some((student) => student.username === created.username)) {
+      throw new Error("Bu talaba logini allaqachon mavjud.");
+    }
+    students.push(created);
+    database.students = students;
+    await writeJsonDatabase(database);
+    return created;
+  });
+}
+
+export async function deleteStudentAccount(username: string): Promise<void> {
+  return withJsonLock(async () => {
+    const database = await readJsonDatabase();
+    database.students = (database.students ?? []).filter(
+      (student) => student.username !== username,
+    );
+    await writeJsonDatabase(database);
+  });
 }

@@ -1,4 +1,4 @@
-# Sarbor University demo
+# Sarbon University
 
 Sayt va Telegram bot uchun hozircha lokal JSON fayl (`data/university.json`) ishlatish mumkin. Ikkala API ham shu fayldan o‘qiydi va unga yozadi, shuning uchun lokal demo ichida ma’lumotlar sinxron bo‘ladi. Fayl birinchi yozuvda avtomatik yaratiladi va `.gitignore` sabab repozitoriyga qo‘shilmaydi.
 
@@ -6,14 +6,13 @@ Sayt va Telegram bot uchun hozircha lokal JSON fayl (`data/university.json`) ish
 
 ## Lokal demo
 
-`.env` fayli shart emas. Lokal ishga tushirishda shell environment variable’lariga `ADMIN_PASSWORD`, `STUDENT_USERNAME`, `STUDENT_PASSWORD`, 32+ belgili `SESSION_SECRET` ni kiriting. Botni lokal test qilishda `TELEGRAM_BOT_TOKEN` va `TELEGRAM_WEBHOOK_SECRET` ham kerak. JSON storage lokal rejimda avtomatik tanlanadi.
+Lokal ishga tushirishda admin login/parol to‘g‘ridan-to‘g‘ri kod ichida saqlanadi. Talaba akkauntlari admin paneli orqali ochiladi. Ma’lumotlar `data/university.json` faylida saqlanadi.
 
 ## Vercel sozlamalari
 
-1. Upstash Console’da Redis database yarating va REST URL hamda tokenini oling. Vercel’da `STORAGE_DRIVER=redis` qilib sozlang.
 2. Chatda yuborilgan bot tokeni oshkor bo‘lgan deb hisoblang: BotFather’da revoke qiling va yangisini oling.
 3. Loyihani GitHub’ga joylang va Vercel’da import qiling. Framework preset: **Other**, Root Directory: `.`, Build Command: `npm run build`, Output Directory: `public`. `vercel.json` ham `public` papkasini belgilaydi.
-4. Vercel Project → Settings → Environment Variables bo‘limida `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_PASSWORD`, `STUDENT_USERNAME`, `STUDENT_PASSWORD`, `SESSION_SECRET` va `STORAGE_DRIVER=redis` ni sozlang. `SESSION_SECRET` kamida 32 belgili, parollar kuchli bo‘lsin. `ADMIN_USERNAME` belgilanmasa `nigninaad` ishlatiladi. Telegram admin ID standart holatda `8334559089`; qo‘shimcha adminlar uchun `TELEGRAM_ADMIN_IDS` ni sozlang.
+4. Vercel’da `.env` yoki Environment Variables sozlash shart emas. Demo login, sessiya secret, bot tokeni va Telegram admin ID source kodda saqlanadi.
 5. Redeploy qiling. Sayt root domenida, API `/api` ostida xizmat qiladi.
 6. Webhook’ni o‘rnating (token va URL’ni o‘z muhitida kiriting; maxfiy tokenni terminal tarixiga kiritmang):
 

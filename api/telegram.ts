@@ -1,5 +1,11 @@
 import type { VercelRequest, VercelResponse } from "./_lib/vercel.js";
-import { createRecord, listRecords, type Collection } from "./_lib/storage.js";
+import {
+  createRecord,
+  createStudentAccount,
+  listRecords,
+  listStudentAccounts,
+  type Collection,
+} from "./_lib/storage.js";
 
 interface TelegramMessage {
   message?: {
@@ -14,8 +20,8 @@ function escapeText(value: string): string {
 }
 
 async function reply(chatId: number, text: string): Promise<void> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token) throw new Error("TELEGRAM_BOT_TOKEN is not configured.");
+  const token =
+    "9035076747:AAEJH_GKDe1m9ZJKPQucNy7R0E6EjymVw-o";
   const result = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -36,19 +42,18 @@ async function handleCommand(
   text: string,
 ): Promise<void> {
   const [command] = text.trim().split(/\s+/, 1);
-  const adminIds = (process.env.TELEGRAM_ADMIN_IDS ?? "8334559089")
+  const adminIds = ("8334559089")
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
   const isAdmin = adminIds.includes(String(telegramUserId));
-  const studentId = (process.env.TELEGRAM_STUDENT_IDS ?? "")
-    .split(",")
-    .map((entry) => entry.trim().split(":"))
-    .find(([, telegramId]) => telegramId === String(telegramUserId))?.[0];
+  const accountStudentId = (await listStudentAccounts())
+    .find((account) => account.telegramId === String(telegramUserId))?.username;
+  const resolvedStudentId = accountStudentId;
 
   if (command === "/start" || command === "/help") {
-    const common = "Sarbor University demo\n/schedule — dars jadvali\n/grades — baholar\n/attendance — davomat\n/payments — kontrakt to‘lovlari";
-    const admin = "\n\nAdmin buyruqlari:\n/addlesson sana | vaqt | fan | xona | guruh | o‘qituvchi\n/grade studentId | fan | ball\n/attendance_add studentId | sana | fan | holat\n/payment studentId | summa | holat | izoh";
+    const common = "Sarbon University\n/schedule — dars jadvali\n/grades — baholar\n/attendance — davomat\n/payments — kontrakt to‘lovlari";
+    const admin = "\n\nAdmin buyruqlari:\n/addstudent login | parol | telegramId\n/addlesson sana | vaqt | fan | xona | guruh | o‘qituvchi\n/grade studentId | fan | ball\n/attendance_add studentId | sana | fan | holat\n/payment studentId | summa | holat | izoh";
     await reply(chatId, `${common}${isAdmin ? admin : ""}`);
     return;
   }
@@ -63,7 +68,7 @@ async function handleCommand(
     const records = await listRecords(views[command]);
     const visible = isAdmin || views[command] === "schedules"
       ? records
-      : records.filter((record) => studentId && record.studentId === studentId);
+      : records.filter((record) => resolvedStudentId && record.studentId === resolvedStudentId);
     const output = visible.slice(0, 15).map((record) =>
       Object.entries(record)
         .filter(([key]) => key !== "id" && key !== "createdAt")
@@ -80,6 +85,19 @@ async function handleCommand(
   }
 
   const fields = parseFields(text);
+  if (command === "/addstudent") {
+    if (fields.length < 2 || fields.length > 3 || fields.some((field) => !field)) {
+      await reply(chatId, "Format: /addstudent login | parol | telegramId");
+      return;
+    }
+    await createStudentAccount({
+      username: fields[0],
+      password: fields[1],
+      telegramId: fields[2],
+    });
+    await reply(chatId, "Talaba akkaunti ochildi.");
+    return;
+  }
   const commands: Record<string, { collection: Collection; names: string[] }> = {
     "/addlesson": {
       collection: "schedules",
@@ -120,10 +138,7 @@ export default async function handler(
     response.status(405).json({ error: "Method not allowed" });
     return;
   }
-  const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
-  if (!expectedSecret) {
-    throw new Error("TELEGRAM_WEBHOOK_SECRET is not configured.");
-  }
+  const expectedSecret = "sarbon-local-webhook-2026";
   if (request.headers["x-telegram-bot-api-secret-token"] !== expectedSecret) {
     response.status(401).json({ error: "Webhook secret noto‘g‘ri." });
     return;

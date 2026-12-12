@@ -1,17 +1,16 @@
 {
-  "name": "sarbor-university-demo",
+  "name": "sarbon-university",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit",
-    "dev": "npx vercel dev"
-  },
-  "dependencies": {
-    "@upstash/redis": "^1.35.6"
+    "dev": "node scripts/server.js",
+    "bot": "node scripts/bot.js"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vercel": "^69.1.0"
   }
 }

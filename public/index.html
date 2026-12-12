@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#102a43">
-    <title>Sarbor University</title>
+    <title>Sarbon University</title>
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
@@ -12,7 +12,7 @@
       <header class="topbar">
         <a class="brand" href="/">
           <span class="brand-mark">SU</span>
-          <span><strong>Sarbor University</strong><small>Talaba portali</small></span>
+          <span><strong>Sarbon University</strong><small>Talaba portali</small></span>
         </a>
         <button id="logout" class="button button-quiet hidden" type="button">Chiqish</button>
       </header>
@@ -41,20 +41,33 @@
 
       <section id="dashboard" class="hidden">
         <div class="dashboard-heading">
-          <div><p class="eyebrow">SARBOR UNIVERSITY</p><h1 id="greeting">Shaxsiy kabinet</h1></div>
+          <div><p class="eyebrow">SARBON UNIVERSITY</p><h1 id="greeting">Shaxsiy kabinet</h1></div>
           <span id="role-badge" class="badge"></span>
         </div>
         <nav id="tabs" class="tabs" aria-label="Ma’lumot bo‘limlari"></nav>
         <section id="admin-panel" class="card admin-panel hidden">
           <h2 id="form-title">Yangi ma’lumot</h2>
           <form id="record-form" class="record-form"></form>
+          <div class="student-admin">
+            <div class="section-heading">
+              <h3>Talaba akkauntlari</h3>
+              <span id="student-count" class="badge">0</span>
+            </div>
+            <form id="student-form" class="record-form">
+              <div><label for="student-username">Talaba login</label><input id="student-username" name="username" required></div>
+              <div><label for="student-password">Parol</label><input id="student-password" name="password" type="text" required></div>
+              <div><label for="student-telegram">Telegram ID (ixtiyoriy)</label><input id="student-telegram" name="telegramId"></div>
+              <button class="button button-primary" type="submit">Akkaunt ochish</button>
+            </form>
+            <div id="student-list" class="records"></div>
+          </div>
         </section>
         <section class="card records-card">
           <div class="section-heading"><h2 id="section-title">Ma’lumotlar</h2><button id="refresh" class="button button-quiet" type="button">Yangilash</button></div>
           <div id="records" class="records"></div>
         </section>
       </section>
-      <footer>© 2026 Sarbor University <span>•</span> Demo versiya</footer>
+      <footer>© 2026 Sarbon University</footer>
     </main>
     <script src="/app.js" defer></script>
   </body>
